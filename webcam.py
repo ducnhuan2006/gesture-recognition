@@ -1,20 +1,17 @@
 import cv2, numpy as np, joblib
-import mediapipe, tkinter
+import mediapipe, tkinter, time
 
-def show_meme(prediction, confidence, frame):
-    cv2.putText(frame, f"{prediction} ({confidence:.1f}%)", (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2)
-    fist = cv2.imread("meme/fist.jpg")
-    one = cv2.imread("meme/one.jpg")
-    peace = cv2.imread("meme/peace.jpg")
-    three = cv2.imread("meme/three.png")
-    four = cv2.imread("meme/four.png")
-    palm = cv2.imread("meme/palm.png")
-    ok = cv2.imread("meme/ok.png")
-    like = cv2.imread("meme/like.png")
-    dislike = cv2.imread("meme/dislike.png")
-    ily = cv2.imread("meme/ily.png")
-
-    meme_dict = {
+fist = cv2.imread("meme/fist.jpg")
+one = cv2.imread("meme/one.jpg")
+peace = cv2.imread("meme/peace.jpg")
+three = cv2.imread("meme/three.png")
+four = cv2.imread("meme/four.png")
+palm = cv2.imread("meme/palm.png")
+ok = cv2.imread("meme/ok.png")
+like = cv2.imread("meme/like.png")
+dislike = cv2.imread("meme/dislike.png")
+ily = cv2.imread("meme/ily.jpg")
+meme_dict = {
         "fist": fist,
         "one": one,
         "peace": peace,
@@ -26,8 +23,12 @@ def show_meme(prediction, confidence, frame):
         "dislike": dislike,
         "ily": ily
     }
-    size = 300
-    meme_dict[prediction] = cv2.resize(meme_dict[prediction], (size, size))
+size = 300
+for key in meme_dict:
+    meme_dict[key] = cv2.resize(meme_dict[key], (size, size))  # Resize meme images to a fixed size for display
+
+def show_meme(prediction, confidence, frame, fps):
+    cv2.putText(frame, f"{prediction} ({confidence:.1f}%)  FPS: {fps:.1f}", (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2)
     frame[0:size, width-size:width] = meme_dict[prediction]
 
 
@@ -57,11 +58,11 @@ def normalize_landmarks(hand_landmarks):
     return np.array(Landmarks).flatten() # Trả về mảng 1 chiều chứa tất cả các tọa độ đã chuẩn hóa
 
 model = joblib.load('rf_gesture_model_v2.pkl')
-width = tkinter.Tk().winfo_screenwidth()*9//10
-height = tkinter.Tk().winfo_screenheight()*9//10
-print(f"Screen size: {width} x {height}")
+width = tkinter.Tk().winfo_screenwidth()*7//10
+height = tkinter.Tk().winfo_screenheight()*7//10
 mp_hands = mediapipe.solutions.hands
 mp_drawing = mediapipe.solutions.drawing_utils
+
 hands = mp_hands.Hands(
     static_image_mode=False,      # Tắt chế độ ảnh tĩnh để tối ưu tốc độ FPS
     max_num_hands=1,              # Chỉ nhận diện 1 bàn tay chính
@@ -71,24 +72,36 @@ hands = mp_hands.Hands(
 
 # Khởi tạo webcam
 cap = cv2.VideoCapture(0)
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, 480)
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
+cap.set(cv2.CAP_PROP_FPS, 60)  # Có thể thử 60 nếu webcam hỗ trợ
+prev_time = time.time()
 while True:
+    curr_time = time.time()
+    dt = curr_time - prev_time
+    prev_time = curr_time
+    fps = (1.0 / dt) if dt > 0 else 0.0
     ret, frame = cap.read()
     frame = cv2.flip(frame, 1)
-    frame = cv2.resize(frame, (width, height))  # Đặt kích thước khung hình cố định để tăng tốc độ xử lý
     if not ret:
         break
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     results = hands.process(rgb)
+    frame = cv2.resize(frame, (width, height))  # Đặt kích thước khung hình cố định để tăng tốc độ xử lý
+
     if results.multi_hand_landmarks:
         for hand_landmarks in results.multi_hand_landmarks:
             mp_drawing.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
             features = normalize_landmarks(hand_landmarks).reshape(1, -1)
-            prediction = model.predict(features)[0]
-            confidence = np.max(model.predict_proba(features)[0]) * 100
-
-            show_meme(prediction, confidence, frame)
+            probabilities = model.predict_proba(features)[0]
+            class_index = np.argmax(probabilities)
+            prediction = model.classes_[class_index]
+            confidence = probabilities[class_index] * 100
+            
+            show_meme(prediction, confidence, frame, fps)
             #cv2.rectangle(frame, (10, 10), (350, 60), (0, 0, 0), -1)
             #cv2.putText(frame, f"{prediction} ({confidence:.1f}%)", (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+
     cv2.imshow('Webcam', frame)
     if cv2.waitKey(1) == 27:  # Nhấn phím ESC để thoát
         break
