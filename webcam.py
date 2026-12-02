@@ -74,7 +74,7 @@ hands = mp_hands.Hands(
 cap = cv2.VideoCapture(0)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 480)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
-cap.set(cv2.CAP_PROP_FPS, 60)  # Có thể thử 60 nếu webcam hỗ trợ
+cap.set(cv2.CAP_PROP_FPS, 30)  # Có thể thử 60 nếu webcam hỗ trợ
 prev_time = time.time()
 while True:
     curr_time = time.time()
