@@ -1,3 +1,8 @@
+## 📊 Dataset
+Dữ liệu huấn luyện cho mô hình nhận diện cử chỉ được lưu trữ trên Hugging Face:
+- **Link Dataset:** https://huggingface.co/datasets/ducnhuan/ASL
+- **Link Dataset:** https://huggingface.co/datasets/ducnhuan/ASL-mobile
+
 # gesture-recognition
 
 Hệ thống nhận diện cử chỉ bàn tay theo thời gian thực sử dụng MediaPipe Hands, chuẩn hóa tọa độ tương đối theo cổ tay (Wrist-Relative Normalization) và phân loại bằng Random Forest Classifier (scikit-learn).
