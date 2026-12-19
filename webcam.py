@@ -1,6 +1,9 @@
 import cv2, numpy as np, joblib
 import mediapipe, tkinter, time
 
+photo_mode = True
+
+
 fist = cv2.imread("meme/fist.jpg")
 one = cv2.imread("meme/one.jpg")
 peace = cv2.imread("meme/peace.jpg")
@@ -39,7 +42,7 @@ def normalize_landmarks(hand_landmarks):
     for lm in hand_landmarks.landmark:
         Landmarks.append([lm.x, lm.y, lm.z])
 
-    # Chuẩn hóa tọa độ các điểm landmark theo vị trí của cổ tay (wrist)
+    # Chuẩn hóa tọa độ các điểm landmark theo vị trí của cổ tay 
     wrist_x, wrist_y, wrist_z = Landmarks[0]
     for i in range(len(Landmarks)):
         Landmarks[i][0] -= wrist_x
@@ -57,8 +60,8 @@ def normalize_landmarks(hand_landmarks):
 
     return np.array(Landmarks).flatten() # Trả về mảng 1 chiều chứa tất cả các tọa độ đã chuẩn hóa
 
-model = joblib.load('rf_gesture_model_v2.pkl')
-width = tkinter.Tk().winfo_screenwidth()*7//10
+model = joblib.load('rf_gesture_model_v3.pkl')
+width = tkinter.Tk().winfo_screenwidth()*6//10
 height = tkinter.Tk().winfo_screenheight()*7//10
 mp_hands = mediapipe.solutions.hands
 mp_drawing = mediapipe.solutions.drawing_utils
@@ -76,6 +79,7 @@ cap.set(cv2.CAP_PROP_FRAME_WIDTH, 480)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
 cap.set(cv2.CAP_PROP_FPS, 30)  # Có thể thử 60 nếu webcam hỗ trợ
 prev_time = time.time()
+last_capture_time = 0.0
 while True:
     curr_time = time.time()
     dt = curr_time - prev_time
@@ -83,6 +87,7 @@ while True:
     fps = (1.0 / dt) if dt > 0 else 0.0
     ret, frame = cap.read()
     frame = cv2.flip(frame, 1)
+    clean_frame = frame.copy()
     if not ret:
         break
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -99,6 +104,15 @@ while True:
             confidence = probabilities[class_index] * 100
             
             show_meme(prediction, confidence, frame, fps)
+            if (photo_mode and prediction == "peace" and confidence > 70 and (time.time() - last_capture_time) >= 1):
+                cv2.imwrite(f"photos/peace_{time.time_ns()}.jpg", clean_frame)
+                last_capture_time = time.time()
+
+
+                cv2.rectangle(frame, (10, 10), (width - 10, height - 10), (0, 255, 255), 6)
+                cv2.putText(frame,"CHEESE! SAVED",(30, 100),cv2.FONT_HERSHEY_SIMPLEX,1.3,(0, 255, 255),3,)
+                cv2.imshow("Webcam", frame)
+                cv2.waitKey(250)
             #cv2.rectangle(frame, (10, 10), (350, 60), (0, 0, 0), -1)
             #cv2.putText(frame, f"{prediction} ({confidence:.1f}%)", (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
