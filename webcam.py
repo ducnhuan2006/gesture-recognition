@@ -1,7 +1,8 @@
 import cv2, numpy as np, joblib
-import mediapipe, tkinter, time
+import mediapipe, tkinter, time, os
 
 photo_mode = True
+os.makedirs("photos", exist_ok=True)
 
 
 fist = cv2.imread("meme/fist.jpg")
