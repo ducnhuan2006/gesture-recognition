@@ -51,7 +51,7 @@ pip install -r requirements.txt
 Hoặc cài thủ công:
 
 ```bash
-pip install opencv-python==5.1.0.95 numpy==2.4.6 joblib==1.6.0 mediapipe==0.10.9 scikit-learn==1.9.1
+pip install opencv-python==5.1.0.95 numpy==2.4.6 joblib==1.6.0 mediapipe==0.10.18 scikit-learn==1.9.1
 ```
 
 ## Cách chạy
